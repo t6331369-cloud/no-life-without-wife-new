@@ -1,0 +1,338 @@
+
+<script
+  async="async"
+  data-cfasync="false"
+  src="//pl28180421.effectivegatecpm.com/127f6a74455c8e74b6edd84d1f07ea03/invoke.js"
+></script>
+<div id="container-127f6a74455c8e74b6edd84d1f07ea03"></div>
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>Anniversary Magic Video Maker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {
+  margin:0;
+  background:#000;
+  overflow:hidden;
+  font-family: Poppins, sans-serif;
+  color:white;
+  text-align:center;
+}
+#ui {
+  position:fixed;
+  top:10px; left:50%;
+  transform:translateX(-50%);
+  background:rgba(0,0,0,0.45);
+  padding:12px 20px;
+  border-radius:14px;
+  z-index:9999;
+  backdrop-filter: blur(4px);
+}
+input,button {
+  padding:8px 10px;
+  margin:4px;
+  border:none;
+  border-radius:8px;
+}
+button {
+  background:#ff0077;
+  color:white;
+  font-weight:bold;
+}
+video { max-width:260px; margin-top:12px; border-radius:12px; }
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+  <input id="name1" placeholder="Person 1">
+  <input id="name2" placeholder="Person 2">
+  <br>
+  <input id="img" type="file" accept="image/*" multiple>
+  <br>
+  <button onclick="startRecording()">🎥 Start 60s Recording</button>
+  <button onclick="downloadVideo()">⬇ Download</button>
+  <br>
+  <video id="preview" controls></video>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<audio id="music" src="https://cdn.pixabay.com/download/audio/2021/10/18/audio_235b5b60ed.mp3?filename=wedding-day-11376.mp3" loop></audio>
+
+<script>
+/* ====================== CANVAS SETUP ====================== */
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+function resizeCanvas(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.onresize = resizeCanvas;
+
+/* ====================== IMAGES ====================== */
+let images = [];
+document.getElementById("img").onchange = e => {
+    images = [];
+    for (let file of e.target.files) {
+        let r = new FileReader();
+        r.onload = x => { 
+            let im = new Image();
+            im.src = x.target.result;
+            images.push(im);
+        };
+        r.readAsDataURL(file);
+    }
+};
+
+/* ====================== QUOTES ====================== */
+const quotes = [
+  "True love never ends…",
+  "You are my today & all my tomorrows…",
+  "Two souls, one heart…",
+  "Love grows stronger with time…",
+  "Forever is just the beginning…"
+];
+let currentQuote = 0;
+let quoteAlpha = 0;
+let quoteFade = 0;
+
+/* ====================== PARTICLES ====================== */
+let hearts = [];
+let rosePetals = [];
+let butterflies = [];
+
+class Heart {
+  constructor(){
+    this.x = Math.random()*canvas.width;
+    this.y = canvas.height + 30;
+    this.size = 16 + Math.random()*16;
+    this.speed = 1 + Math.random()*1.2;
+    this.alpha = 1;
+  }
+  update(){
+    this.y -= this.speed;
+    this.alpha -= 0.004;
+  }
+  draw(){
+    ctx.save();
+    ctx.translate(this.x,this.y);
+    ctx.scale(this.size/30, this.size/30);
+    ctx.fillStyle="rgba(255,0,90,"+this.alpha+")";
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.bezierCurveTo(-10,-15,-25,5,0,25);
+    ctx.bezierCurveTo(25,5,10,-15,0,0);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+class RosePetal {
+  constructor(){
+    this.x = Math.random()*canvas.width;
+    this.y = -40;
+    this.vx = (Math.random()-0.5)*1;
+    this.vy = 1.2 + Math.random()*1.2;
+    this.rot=Math.random()*Math.PI*2;
+    this.rotSpeed=(Math.random()-0.5)*0.04;
+    this.size = 22 + Math.random()*22;
+    this.life = 300;
+  }
+  update(){
+    this.x += this.vx + Math.sin(this.rot*2)*0.3;
+    this.y += this.vy;
+    this.rot += this.rotSpeed;
+    this.life--;
+  }
+  draw(){
+    if(this.life<=0) return;
+    ctx.save();
+    ctx.translate(this.x,this.y);
+    ctx.rotate(this.rot);
+    ctx.fillStyle="rgba(255,70,120,0.85)";
+    ctx.beginPath();
+    ctx.moveTo(0,-this.size/3);
+    ctx.bezierCurveTo(-this.size/2,-this.size/2,-this.size/2,this.size/3,0,this.size/2);
+    ctx.bezierCurveTo(this.size/2,this.size/3,this.size/2,-this.size/2,0,-this.size/3);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+class Butterfly {
+  constructor(){
+    this.x = Math.random()*canvas.width;
+    this.y = canvas.height + 50;
+    this.speed = 1 + Math.random()*1.6;
+    this.w = 25 + Math.random()*15;
+    this.t = 0;
+  }
+  update(){
+    this.y -= this.speed;
+    this.x += Math.sin(this.y*0.02)*2;
+    this.t += 0.2;
+  }
+  draw(){
+    ctx.save();
+    ctx.translate(this.x,this.y);
+    let flap = Math.sin(this.t)*0.7;
+    ctx.scale(1, flap);
+    ctx.fillStyle="rgba(255,200,255,0.9)";
+    ctx.beginPath();
+    ctx.ellipse(-this.w,0,this.w,this.w*0.6,Math.PI/4,0,Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(this.w,0,this.w,this.w*0.6,-Math.PI/4,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* ====================== DRAW LOOP ====================== */
+let t=0;
+function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    t+=0.01;
+
+    /* Background glow */
+    let g=ctx.createRadialGradient(
+      canvas.width/2, canvas.height/2, 100,
+      canvas.width/2, canvas.height/2, 500
+    );
+    g.addColorStop(0,"rgba(255,0,120,0.6)");
+    g.addColorStop(1,"black");
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    /* 9:16 or 16:9 FIT IMAGE */
+    if(images.length>0){
+        let img = images[Math.floor((t*2) % images.length)];
+
+        let iw = img.width;
+        let ih = img.height;
+        let sw = canvas.width;
+        let sh = canvas.height;
+
+        let scale = Math.max(sw/iw, sh/ih);
+        let w = iw*scale;
+        let h = ih*scale;
+
+        ctx.globalAlpha=0.88;
+        ctx.drawImage(img, sw/2-w/2, sh/2-h/2, w, h);
+        ctx.globalAlpha=1;
+    }
+
+    /* Names text */
+    let n1 = document.getElementById("name1").value || "You";
+    let n2 = document.getElementById("name2").value || "Love";
+
+    ctx.fillStyle="white";
+    ctx.font="42px Poppins";
+    ctx.textAlign="center";
+    ctx.fillText(n1+" ❤ "+n2, canvas.width/2, canvas.height-120);
+
+    /* Fading quotes */
+    quoteFade++;
+    if(quoteFade<120) quoteAlpha+=0.01;
+    else quoteAlpha-=0.01;
+
+    if(quoteAlpha<=0){  
+        currentQuote = (currentQuote+1)%quotes.length;
+        quoteFade = 0;
+    }
+
+    ctx.globalAlpha=quoteAlpha;
+    ctx.font="30px serif";
+    ctx.fillText(quotes[currentQuote], canvas.width/2, 80);
+    ctx.globalAlpha=1;
+
+    /* Watermark */
+    ctx.font="20px sans-serif";
+    ctx.fillStyle="rgba(255,255,255,0.7)";
+    ctx.fillText("Developed by Mr Anshu Triwedi", canvas.width-190, canvas.height-20);
+
+    /* particles */
+    if(Math.random()<0.06) hearts.push(new Heart());
+    if(Math.random()<0.08) rosePetals.push(new RosePetal());
+    if(Math.random()<0.02) butterflies.push(new Butterfly());
+
+    [...hearts, ...rosePetals, ...butterflies].forEach(p=>{
+        p.update();
+        p.draw();
+    });
+
+    hearts = hearts.filter(h=>h.alpha>0);
+    rosePetals = rosePetals.filter(p=>p.life>0);
+    butterflies = butterflies.filter(b=>b.y>-50);
+
+    requestAnimationFrame(draw);
+}
+draw();
+
+/* ====================== RECORDING ====================== */
+let mediaRecorder;
+let recordedChunks=[];
+
+function startRecording(){
+    recordedChunks=[];
+    document.getElementById("music").play();
+
+    let canvasStream = canvas.captureStream(30);
+    let audio = document.getElementById("music");
+    let audioStream = audio.captureStream();
+
+    let combined = new MediaStream([
+        ...canvasStream.getVideoTracks(),
+        ...audioStream.getAudioTracks()
+    ]);
+
+    mediaRecorder = new MediaRecorder(combined,{mimeType:"video/webm"});
+
+    mediaRecorder.ondataavailable = e=>{
+        if(e.data.size>0) recordedChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = ()=>{
+        let blob = new Blob(recordedChunks,{type:"video/webm"});
+        let url = URL.createObjectURL(blob);
+        document.getElementById("preview").src = url;
+        window.savedVideo = blob;
+    };
+
+    mediaRecorder.start();
+    alert("🎥 Recording started for 60 seconds...");
+    setTimeout(()=>{
+        mediaRecorder.stop();
+        alert("✔ Recording complete!");
+    }, 60000);
+}
+
+function downloadVideo(){
+    if(!window.savedVideo){
+        alert("Record first!");
+        return;
+    }
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(window.savedVideo);
+    a.download = "anniversary-video.webm";
+    a.click();
+
+    document.getElementById("music").play();
+}
+</script>
+
+</body>
+</html>
+
+<script
+  async="async"
+  data-cfasync="false"
+  src="//pl28180421.effectivegatecpm.com/127f6a74455c8e74b6edd84d1f07ea03/invoke.js"
+></script>
+<div id="container-127f6a74455c8e74b6edd84d1f07ea03"></div>
